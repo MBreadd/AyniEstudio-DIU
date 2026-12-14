@@ -1,18 +1,21 @@
 {
   "expo": {
-    "name": "IHC",
-    "slug": "IHC",
+    "name": "AyniEstudio",
+    "slug": "ayni-estudio",
+    "description": "Prototipo universal para formar microgrupos de estudio en la biblioteca.",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "ihc",
-    "userInterfaceStyle": "automatic",
+    "scheme": "ayniestudio",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F3EA",
+    "primaryColor": "#13584C",
     "ios": {
       "icon": "./assets/expo.icon"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F5F3EA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -20,7 +23,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -28,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#F5F3EA",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

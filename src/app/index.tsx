@@ -1,98 +1,68 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import type { Metadata } from 'expo-router/server';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { AppShell } from '@/components/ayni/app-shell';
+import { LibraryIllustration } from '@/components/ayni/library-illustration';
+import { AppButton, BodyText, Card, Eyebrow, ScreenTitle } from '@/components/ayni/ui';
+import { Colors, Fonts, Layout, Radius, Spacing } from '@/constants/theme';
+import { useDemo } from '@/context/demo-context';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+export function generateMetadata(): Metadata {
+  return {
+    title: 'AyniEstudio · Estudia en compañía',
+    description: 'Prototipo académico para coordinar microgrupos de estudio en la biblioteca.',
+  };
 }
 
 export default function HomeScreen() {
+  const { state } = useDemo();
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <AppShell maxWidth={Layout.formMax} step={1}>
+      <Card>
+        <LibraryIllustration />
+        <Eyebrow>Biblioteca Central</Eyebrow>
+        <ScreenTitle>Estudia en compañía</ScreenTitle>
+        <BodyText>
+          Encuentra a alguien cerca que esté repasando tu tema y coordina una sesión sin interrumpir
+          el ambiente de estudio.
+        </BodyText>
+        <View style={styles.benefits}>
+          {['Solicitud silenciosa', 'Alias académicos', 'Sesiones temporales'].map((benefit) => (
+            <View key={benefit} style={styles.benefit}>
+              <View style={styles.dot} />
+              <Text style={styles.benefitText}>{benefit}</Text>
+            </View>
+          ))}
+        </View>
+        <AppButton
+          accessibilityHint="Abre el registro académico"
+          fullWidth
+          label={state.registration ? 'Revisar curso y tema →' : 'Elegir curso y tema →'}
+          onPress={() => router.push('/registro')}
+        />
+      </Card>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
+  benefits: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  benefit: {
+    alignItems: 'center',
+    backgroundColor: Colors.sage,
+    borderRadius: Radius.pill,
     flexDirection: 'row',
+    gap: 7,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  dot: { backgroundColor: Colors.primary, borderRadius: 4, height: 7, width: 7 },
+  benefitText: {
+    color: Colors.ink,
+    fontFamily: Fonts?.sans,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

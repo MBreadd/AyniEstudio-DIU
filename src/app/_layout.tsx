@@ -1,18 +1,72 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import '@/global.css';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-SplashScreen.preventAutoHideAsync();
+import { BookMark } from '@/components/ayni/brand';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { DemoProvider, useDemo } from '@/context/demo-context';
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <DemoProvider>
+        <AppNavigator />
+      </DemoProvider>
+    </SafeAreaProvider>
   );
 }
+
+function AppNavigator() {
+  const { isHydrated } = useDemo();
+
+  if (!isHydrated) {
+    return (
+      <View accessibilityLabel="Preparando la demo" style={styles.loading}>
+        <BookMark />
+        <Text style={styles.loadingTitle}>AyniEstudio</Text>
+        <ActivityIndicator color={Colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          animation: 'fade',
+          contentStyle: { backgroundColor: Colors.cream },
+          headerShown: false,
+        }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="registro" />
+        <Stack.Screen name="mapa" />
+        <Stack.Screen name="estudiante/[id]" />
+        <Stack.Screen name="invitacion" />
+        <Stack.Screen name="sesion" />
+        <Stack.Screen name="materiales/index" />
+        <Stack.Screen name="materiales/nuevo" />
+        <Stack.Screen name="finalizada" />
+      </Stack>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: {
+    alignItems: 'center',
+    backgroundColor: Colors.cream,
+    flex: 1,
+    gap: Spacing.lg,
+    justifyContent: 'center',
+  },
+  loadingTitle: {
+    color: Colors.ink,
+    fontFamily: Fonts?.serif,
+    fontSize: 30,
+    fontWeight: '700',
+  },
+});
