@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -17,29 +17,34 @@ import {
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
 import { STUDENTS } from '@/data/mock-data';
+import { getResourceUrl } from '@/domain/resource-url';
 import type { StudyResource } from '@/domain/types';
 
 export default function MaterialsScreen() {
   const { state, dispatch } = useDemo();
+  const isFocused = useIsFocused();
   const [selectedGuide, setSelectedGuide] = useState<StudyResource | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const canView = state.session.status === 'active';
 
   useEffect(() => {
+    if (!isFocused) return;
     if (state.session.status !== 'active') {
       router.replace(state.registration ? '/mapa' : '/registro');
     }
-  }, [state.registration, state.session.status]);
+  }, [isFocused, state.registration, state.session.status]);
 
   if (!canView) return null;
 
   async function openResource(resource: StudyResource) {
-    if (!resource.url) return;
+    const url = getResourceUrl(resource.url);
+    if (!url) {
+      setLinkError('El recurso no tiene un enlace válido.');
+      return;
+    }
     setLinkError(null);
     try {
-      const canOpen = await Linking.canOpenURL(resource.url);
-      if (!canOpen) throw new Error('unsupported');
-      await Linking.openURL(resource.url);
+      await Linking.openURL(url);
     } catch {
       setLinkError('No se pudo abrir el enlace. Comprueba que siga disponible.');
     }
@@ -61,11 +66,13 @@ export default function MaterialsScreen() {
       <Card>
         <Eyebrow>S07 · Repositorio</Eyebrow>
         <ScreenTitle>Materiales del grupo</ScreenTitle>
-        <BodyText muted>Recursos compartidos con A12, A08 y contigo.</BodyText>
+        <BodyText muted>Recursos compartidos entre los integrantes de esta sesión.</BodyText>
         <AppButton label="+ Añadir recurso" onPress={() => router.push('/materiales/nuevo')} />
 
         <Text style={styles.sectionTitle}>Recursos ({state.resources.length})</Text>
-        <View style={styles.resourceList}>
+        {state.resources.length === 0 ? (
+          <BodyText muted>El grupo aún no ha compartido materiales.</BodyText>
+        ) : <View style={styles.resourceList}>
           {state.resources.map((resource, index) => {
             const owner = resource.sharedBy === 'me' ? 'ti' : STUDENTS[resource.sharedBy].alias;
             return (
@@ -93,7 +100,7 @@ export default function MaterialsScreen() {
               </View>
             );
           })}
-        </View>
+        </View>}
       </Card>
 
       <AppModal

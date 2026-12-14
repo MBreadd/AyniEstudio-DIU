@@ -48,6 +48,8 @@ function AppNavigator() {
         <Stack.Screen name="registro" />
         <Stack.Screen name="mapa" />
         <Stack.Screen name="estudiante/[id]" />
+        <Stack.Screen name="grupo/[id]" />
+        <Stack.Screen name="preferencias" />
         <Stack.Screen name="invitacion" />
         <Stack.Screen name="sesion" />
         <Stack.Screen name="materiales/index" />

@@ -18,9 +18,15 @@ import { NoticeBanner } from '@/components/ayni/ui';
 import { Colors, Fonts, Layout, Radius, Spacing } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
 import { usePresentationMode } from '@/context/presentation-context';
-import { getPresentationGuide } from '@/domain/presentation';
+import { getPresentationGuide, type GuideVariant } from '@/domain/presentation';
 
 const STEPS = ['Registro', 'Búsqueda', 'Sesión', 'Materiales'] as const;
+const SECTIONS = [
+  { href: '/', label: 'Inicio' },
+  { href: '/mapa', label: 'Explorar' },
+  { href: '/sesion', label: 'Mi sesión' },
+  { href: '/preferencias', label: 'Preferencias' },
+] as const;
 
 export function AppShell({
   step,
@@ -30,7 +36,7 @@ export function AppShell({
 }: PropsWithChildren<{
   step: 1 | 2 | 3 | 4;
   maxWidth?: number;
-  guideVariant?: 'searching';
+  guideVariant?: GuideVariant;
 }>) {
   const { height } = useWindowDimensions();
   const { state, storageWarning, clearStorageWarning, resetDemo } = useDemo();
@@ -69,6 +75,23 @@ export function AppShell({
             isPresentation && styles.contentPresentation,
           ]}>
           <BrandHeader />
+          <View accessibilityLabel="Navegación principal" style={styles.nav}>
+            {SECTIONS.map(({ href, label }) => {
+              const selected = pathname === href ||
+                (href === '/mapa' && /^\/(estudiante|grupo|invitacion)(\/|$)/.test(pathname)) ||
+                (href === '/sesion' && /^\/(materiales|finalizada)(\/|$)/.test(pathname));
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  key={href}
+                  onPress={() => { if (pathname !== href) router.navigate(href); }}
+                  style={[styles.navButton, selected && styles.navSelected]}>
+                  <Text style={[styles.navLabel, selected && styles.navLabelSelected]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <ProgressSteps activeStep={step} />
           {storageWarning ? (
             <NoticeBanner onDismiss={clearStorageWarning} tone="danger">
@@ -158,6 +181,11 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   contentPresentation: { paddingHorizontal: Spacing.md },
+  nav: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginBottom: Spacing.sm },
+  navButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44, flexGrow: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm },
+  navSelected: { backgroundColor: Colors.primarySoft },
+  navLabel: { color: Colors.inkMuted, fontFamily: Fonts?.sans, fontSize: 12, fontWeight: '700' },
+  navLabelSelected: { color: Colors.primary, fontWeight: '900' },
   steps: {
     backgroundColor: 'rgba(226, 237, 221, 0.58)',
     borderRadius: Radius.md,

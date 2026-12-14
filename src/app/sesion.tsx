@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppShell } from '@/components/ayni/app-shell';
+import { ROLE_LABELS } from '@/components/ayni/choices';
+import { PendingStudyRequest } from '@/components/ayni/study-request';
 import {
   ActionRow,
   AppButton,
@@ -10,44 +12,52 @@ import {
   BodyText,
   Card,
   Eyebrow,
+  InfoRow,
+  NoticeBanner,
   ScreenTitle,
   Tag,
 } from '@/components/ayni/ui';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
-import { STUDENTS } from '@/data/mock-data';
+import { findStudyGroup, SIMPLEX_GROUP, STUDENTS } from '@/data/mock-data';
 import type { StudentProfile } from '@/domain/types';
 
 export default function SessionScreen() {
   const { state, dispatch } = useDemo();
   const [selectedMemberId, setSelectedMemberId] = useState<StudentProfile['id'] | null>(null);
   const [showFinish, setShowFinish] = useState(false);
-  const canView = state.session.status === 'active';
-
-  useEffect(() => {
-    if (!state.registration) router.replace('/registro');
-    else if (state.session.status === 'finished') router.replace('/finalizada');
-    else if (state.session.status !== 'active') router.replace('/mapa');
-  }, [state.registration, state.session.status]);
-
-  const members = useMemo(
-    () =>
-      state.session.memberIds.map((id) => {
-        const profile = STUDENTS[id];
-        if (id !== 'me' || !state.registration) return profile;
-        return {
-          ...profile,
-          course: state.registration.course,
-          topic: state.registration.topic,
-          availabilityMinutes: state.registration.availabilityMinutes,
-          canHelpWith: state.registration.canHelpWith || 'Aún no indicado',
-        };
-      }),
-    [state.registration, state.session.memberIds],
-  );
+  const group = findStudyGroup(state.session.groupId);
+  const pendingGroup = findStudyGroup(state.request.groupId);
+  const members = state.session.memberIds.map((id) => ({
+    ...STUDENTS[id],
+    canHelpWith: id === 'me'
+      ? state.registration?.canHelpWith
+      : group && group.id !== SIMPLEX_GROUP.id
+        ? id === 'a12' ? group.topic : ''
+        : STUDENTS[id].canHelpWith,
+  }));
   const selectedMember = members.find((member) => member.id === selectedMemberId) ?? null;
 
-  if (!canView) return null;
+  if (state.session.status !== 'active') {
+    return (
+      <AppShell step={pendingGroup ? 2 : 3}>
+        <Card>
+          <ScreenTitle>Mi sesión</ScreenTitle>
+          {pendingGroup ? (
+            <>
+              <InfoRow label="Tema del grupo" value={pendingGroup.topic} />
+              <PendingStudyRequest group={pendingGroup} />
+            </>
+          ) : (
+            <>
+              <BodyText muted>Aún no tienes una sesión. Explora la biblioteca para encontrar un grupo.</BodyText>
+              <AppButton label="Explorar biblioteca" onPress={() => router.navigate('/mapa')} />
+            </>
+          )}
+        </Card>
+      </AppShell>
+    );
+  }
 
   function finishSession() {
     setShowFinish(false);
@@ -61,6 +71,11 @@ export default function SessionScreen() {
         <Eyebrow>S06 · Microgrupo</Eyebrow>
         <ScreenTitle>Sesión activa</ScreenTitle>
         <Tag>Estudiando</Tag>
+        {state.notice?.startsWith('El grupo aceptó') && (
+          <NoticeBanner onDismiss={() => dispatch({ type: 'CLEAR_NOTICE' })} tone="success">
+            {state.notice}
+          </NoticeBanner>
+        )}
         <View style={styles.meetingPanel}>
           <Text style={styles.meetingPlace}>
             {state.session.zone} · {state.session.table}
@@ -70,6 +85,8 @@ export default function SessionScreen() {
           </Text>
         </View>
 
+        {group && <InfoRow label="Tema del grupo" value={group.topic} />}
+        {state.session.role && <InfoRow label="Tu participación" value={ROLE_LABELS[state.session.role]} />}
         <View style={styles.membersSection}>
           <Text style={styles.sectionTitle}>Integrantes ({members.length})</Text>
           <BodyText muted>Toca un integrante para consultar en qué puede ayudar.</BodyText>
@@ -118,7 +135,7 @@ export default function SessionScreen() {
         visible={Boolean(selectedMember)}>
         <View style={styles.helpPanel}>
           <Text style={styles.helpLabel}>Puede ayudar con</Text>
-          <Text style={styles.helpValue}>{selectedMember?.canHelpWith}</Text>
+          <Text style={styles.helpValue}>{selectedMember?.canHelpWith || 'Sin indicar'}</Text>
         </View>
       </AppModal>
 
@@ -132,7 +149,7 @@ export default function SessionScreen() {
         onClose={() => setShowFinish(false)}
         title="¿Finalizar la sesión?"
         visible={showFinish}>
-        <BodyText>Saldrás del grupo de estudio de la mesa 6.</BodyText>
+        <BodyText>Saldrás del grupo de estudio. Los enlaces de la sesión se borrarán de la demo.</BodyText>
       </AppModal>
     </AppShell>
   );

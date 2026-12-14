@@ -19,7 +19,7 @@ describe('getPresentationGuide', () => {
       type: 'SAVE_REGISTRATION',
       registration: SCENARIO_REGISTRATION,
     });
-    state = demoReducer(state, { type: 'SEND_REQUEST', studentId: 'a12' });
+    state = demoReducer(state, { type: 'SEND_REQUEST', groupId: 'simplex' });
 
     const guide = getPresentationGuide('/estudiante/a12', state);
     expect(guide.phase).toBe(2);

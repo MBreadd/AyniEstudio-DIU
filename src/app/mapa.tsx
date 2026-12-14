@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 
 import { AppShell } from '@/components/ayni/app-shell';
+import { Choices, ROLE_LABELS } from '@/components/ayni/choices';
 import { LibraryMap } from '@/components/ayni/library-map';
 import {
   ActionRow,
@@ -22,19 +24,21 @@ import {
 } from '@/components/ayni/ui';
 import { Colors, Fonts, Layout, Radius, Spacing } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
-import { getMatchingStudents } from '@/domain/demo-reducer';
+import { GROUP_CAPACITY, SCENARIO_REGISTRATION, SIMPLEX_GROUP } from '@/data/mock-data';
+import { getLibraryGroups } from '@/domain/demo-reducer';
+import type { StudyGroup } from '@/domain/types';
 
 export default function MapScreen() {
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ start?: string | string[] }>();
   const { state, dispatch } = useDemo();
-  const registration = state.registration;
+  const registration = state.registration ?? SCENARIO_REGISTRATION;
+  const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+  const [floor, setFloor] = useState<StudyGroup['floor']>(1);
+  const [availability, setAvailability] = useState<'all' | 'open'>('all');
+  const [showFilters, setShowFilters] = useState(false);
   const startParam = Array.isArray(params.start) ? params.start[0] : params.start;
   const [isSearching, setIsSearching] = useState(startParam === '1');
-
-  useEffect(() => {
-    if (!registration) router.replace('/registro');
-  }, [registration]);
 
   useEffect(() => {
     if (!isSearching) return;
@@ -43,10 +47,11 @@ export default function MapScreen() {
     return () => clearTimeout(timer);
   }, [isSearching]);
 
-  if (!registration) return null;
-
-  const matches = getMatchingStudents(registration);
-  const hasMatch = matches.length > 0;
+  const course = selectedCourse ?? registration.course;
+  const topic = course === registration.course ? registration.topic : '';
+  const groups = getLibraryGroups(course, topic, floor, availability === 'open');
+  const hasSimplex = groups.some((group) => group.id === SIMPLEX_GROUP.id);
+  const courses = [...new Set([registration.course, SIMPLEX_GROUP.course, 'Cálculo', 'Física', 'Bases de datos'])];
   const isDesktop =
     width >= Layout.desktopBreakpoint &&
     !(Platform.OS === 'web' && width >= Layout.presentationBreakpoint);
@@ -57,7 +62,7 @@ export default function MapScreen() {
   }
 
   return (
-    <AppShell guideVariant={isSearching ? 'searching' : undefined} step={2}>
+    <AppShell guideVariant={isSearching ? 'searching' : groups.length === 0 ? 'no-results' : hasSimplex ? undefined : 'groups'} step={2}>
       {state.notice ? (
         <NoticeBanner onDismiss={() => dispatch({ type: 'CLEAR_NOTICE' })}>
           {state.notice}
@@ -75,25 +80,45 @@ export default function MapScreen() {
           <View style={styles.headingBlock}>
             <Eyebrow>S03 · Búsqueda</Eyebrow>
             <ScreenTitle>
-              {hasMatch ? 'Encontramos una coincidencia' : 'Sin coincidencias por ahora'}
+              {hasSimplex ? 'Encontramos una coincidencia' : groups.length ? 'Encuentra tu grupo' : 'Sin coincidencias por ahora'}
             </ScreenTitle>
             <Text style={styles.summary}>
-              {registration.course} · {registration.topic} · {registration.availabilityMinutes} min
+              {[course, topic, ROLE_LABELS[state.preferences.role]].filter(Boolean).join(' · ')}
             </Text>
           </View>
 
           <View style={[styles.responsive, isDesktop && styles.responsiveDesktop]}>
             <View style={styles.mapColumn}>
-              <LibraryMap
-                hasMatch={hasMatch}
-                onOpenProfile={() => router.push('/estudiante/a12')}
+              <AppButton
+                accessibilityState={{ expanded: showFilters }}
+                label={showFilters ? 'Ocultar filtros' : 'Filtros de búsqueda'}
+                onPress={() => setShowFilters(!showFilters)}
+                variant="secondary"
               />
+              {showFilters && (
+                <View style={styles.filters}>
+                  <Choices label="Curso" options={courses.map((value) => ({ value, label: value }))}
+                    value={course} onChange={setSelectedCourse} />
+                  <Choices<StudyGroup['floor']> label="Ubicación" value={floor} onChange={setFloor}
+                    options={[{ value: 1, label: 'Piso 1' }, { value: 2, label: 'Piso 2' }]} />
+                  <Choices<'all' | 'open'> label="Disponibilidad" value={availability} onChange={setAvailability}
+                    options={[{ value: 'all', label: 'Todos' }, { value: 'open', label: 'Con cupos' }]} />
+                </View>
+              )}
+              {hasSimplex && (
+                <LibraryMap hasMatch onOpenProfile={() => router.push('/estudiante/a12')} />
+              )}
+              {groups.filter((group) => group.id !== SIMPLEX_GROUP.id).map((group) => (
+                <GroupResult key={group.id} group={group} />
+              ))}
               <View style={styles.resultCaption}>
-                <View style={[styles.resultDot, !hasMatch && styles.resultDotEmpty]} />
+                <View style={[styles.resultDot, groups.length === 0 && styles.resultDotEmpty]} />
                 <BodyText muted>
-                  {hasMatch
+                  {hasSimplex
                     ? 'A12 está en la Zona B y estudia el mismo tema.'
-                    : 'Cambia el curso o el tema para volver a buscar.'}
+                    : groups.length
+                      ? `${groups.length} ${groups.length === 1 ? 'grupo' : 'grupos'} · Piso ${floor}`
+                      : 'Prueba con otro curso, piso o disponibilidad.'}
                 </BodyText>
               </View>
               <ActionRow>
@@ -105,13 +130,13 @@ export default function MapScreen() {
                 {state.request.status === 'pending' ? (
                   <AppButton
                     label="Ver solicitud pendiente"
-                    onPress={() => router.push('/estudiante/a12')}
+                    onPress={() => router.navigate('/sesion')}
                   />
                 ) : null}
               </ActionRow>
             </View>
 
-            <View style={styles.invitationPanel}>
+            {state.session.status !== 'active' && <View style={styles.invitationPanel}>
               <View style={styles.invitationHeader}>
                 <View style={styles.invitationAvatar}>
                   <Text style={styles.invitationAvatarText}>A08</Text>
@@ -136,11 +161,34 @@ export default function MapScreen() {
                   La mesa exacta aparece únicamente dentro de una sesión aceptada.
                 </Text>
               </View>
-            </View>
+            </View>}
           </View>
         </Card>
       )}
     </AppShell>
+  );
+}
+
+function GroupResult({ group }: { group: StudyGroup }) {
+  const free = GROUP_CAPACITY - group.occupied;
+  const availability = free === 0 ? 'Grupo completo' : free === 1 ? '1 lugar libre' : `${free} lugares libres`;
+
+  return (
+    <Pressable
+      accessibilityHint="Abre la ficha del grupo"
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/grupo/[id]', params: { id: group.id } })}
+      style={({ pressed }) => [styles.groupResult, pressed && styles.groupPressed]}>
+      <View style={styles.invitationCopy}>
+        <Text style={styles.panelTitle}>{group.topic}</Text>
+        <Text style={styles.panelMeta}>{availability} · {group.minutes} min</Text>
+      </View>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.seats}>
+        {Array.from({ length: GROUP_CAPACITY }, (_, index) => (
+          <View key={index} style={[styles.seat, index < group.occupied && styles.seatOccupied]} />
+        ))}
+      </View>
+    </Pressable>
   );
 }
 
@@ -170,6 +218,15 @@ function SearchingState({ course, topic, minutes }: { course: string; topic: str
 }
 
 const styles = StyleSheet.create({
+  filters: { backgroundColor: Colors.canvas, padding: Spacing.md, borderRadius: Radius.md, gap: Spacing.md },
+  groupResult: {
+    alignItems: 'center', flexDirection: 'row', gap: Spacing.md, minHeight: 64,
+    borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, padding: Spacing.md,
+  },
+  groupPressed: { backgroundColor: Colors.sage },
+  seats: { flexDirection: 'row', gap: 4 },
+  seat: { width: 10, height: 10, borderRadius: 5, borderColor: Colors.primary, borderWidth: 1 },
+  seatOccupied: { backgroundColor: Colors.primary },
   headingBlock: { gap: Spacing.sm },
   summary: {
     color: Colors.inkMuted,

@@ -7,6 +7,7 @@ AyniEstudio es un prototipo universal para coordinar microgrupos académicos den
 - En Android, iOS y navegadores móviles funciona como una app a pantalla completa.
 - En escritorio web se presenta dentro de un celular simulado, acompañado por una guía contextual para la exposición.
 - One Tap Request reutiliza las preferencias guardadas para iniciar una búsqueda con un solo toque.
+- Elige «Necesito ayuda» o «Puedo apoyar» en el registro o en Preferencias. Explorar permite filtrar los grupos por curso, piso y cupos. Mi sesión muestra las solicitudes pendientes y los encuentros confirmados.
 - Incluye registro editable, coincidencia A12, solicitud silenciosa, invitación, sesión, materiales y cierre.
 - AsyncStorage conserva el escenario únicamente en el dispositivo.
 
@@ -27,15 +28,15 @@ Desde el menú de Expo:
 
 ## Guion de exposición
 
-1. Pulsa **Iniciar búsqueda**, revisa los datos mock y selecciona **Guardar e iniciar búsqueda**.
+1. Pulsa **Iniciar búsqueda**, elige tu rol y selecciona **Guardar e iniciar búsqueda**.
 2. Observa el estado breve de One Tap Request y abre el resultado **A12**.
 3. Selecciona **Solicitar estudiar** y explica que la solicitud todavía no revela una mesa.
-4. Regresa al mapa y usa **Simular invitación recibida** para probar la otra rama.
+4. Prueba **Simular aceptación del grupo** desde la solicitud pendiente. Para ver la otra rama, vuelve al mapa con la sesión cerrada y usa **Simular invitación recibida**.
 5. Acepta la invitación de A08 y revisa A12, A08, Tú, Zona B, Mesa 6 y los 24 minutos.
 6. Abre **Materiales del grupo**, lee la guía y comparte la práctica de inventarios.
 7. Regresa, finaliza la sesión y reinicia la demo si deseas repetirla.
 
-Para demostrar el estado sin coincidencias, usa `Bases de Datos` como curso y `Normalización` como tema.
+Para demostrar el estado sin coincidencias, usa `Investigación Operativa` como curso e `Inventarios` como tema. Para mostrar los cupos, filtra por `Bases de datos` en el piso 1 y activa **Con cupos**.
 
 ## Despliegue en Vercel
 

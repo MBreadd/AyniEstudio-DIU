@@ -3,6 +3,7 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppShell } from '@/components/ayni/app-shell';
+import { ROLE_LABELS, RoleChoices } from '@/components/ayni/choices';
 import {
   AppButton,
   BodyText,
@@ -16,7 +17,7 @@ import { Colors, Fonts, Layout, Radius, Spacing } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
 import { SCENARIO_REGISTRATION } from '@/data/mock-data';
 
-const AVAILABILITY_OPTIONS = [15, 30, 45, 60] as const;
+const AVAILABILITY_OPTIONS = [15, 20, 25, 30, 45, 60] as const;
 
 export default function RegistrationScreen() {
   const { state, dispatch } = useDemo();
@@ -25,20 +26,20 @@ export default function RegistrationScreen() {
   const [topic, setTopic] = useState(initial.topic);
   const [availabilityMinutes, setAvailabilityMinutes] = useState(initial.availabilityMinutes);
   const [canHelpWith, setCanHelpWith] = useState(initial.canHelpWith);
-  const [errors, setErrors] = useState<{ course?: string; topic?: string }>({});
+  const [role, setRole] = useState(state.preferences.role);
+  const [courseError, setCourseError] = useState<string>();
   const topicRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   function submit() {
-    const nextErrors = {
-      course: course.trim() ? undefined : 'Escribe el nombre del curso.',
-      topic: topic.trim() ? undefined : 'Escribe el tema específico que estudiarás.',
-    };
-    setErrors(nextErrors);
-    if (nextErrors.course || nextErrors.topic) return;
+    if (!course.trim()) {
+      setCourseError('Escribe el nombre del curso.');
+      return;
+    }
 
     dispatch({
       type: 'SAVE_REGISTRATION',
       registration: { course, topic, availabilityMinutes, canHelpWith },
+      role,
     });
     router.replace({ pathname: '/mapa', params: { start: '1' } });
   }
@@ -55,20 +56,26 @@ export default function RegistrationScreen() {
 
         <InputField
           autoCapitalize="words"
-          error={errors.course}
+          error={courseError}
           label="Curso"
-          onChangeText={setCourse}
+          maxLength={100}
+          onChangeText={(value) => {
+            setCourse(value);
+            setCourseError(undefined);
+          }}
           returnKeyType="next"
           value={course}
         />
         <InputField
           autoCapitalize="sentences"
-          error={errors.topic}
-          label="Tema de estudio"
+          label="Tema de estudio (opcional)"
+          maxLength={100}
           onChangeText={setTopic}
           ref={topicRef}
           value={topic}
         />
+
+        <RoleChoices onChange={setRole} value={role} />
 
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>Mi disponibilidad</Text>
@@ -100,6 +107,7 @@ export default function RegistrationScreen() {
           autoCapitalize="sentences"
           helper="Este dato solo será visible para los integrantes de una sesión aceptada."
           label="Puedo ayudar con (opcional)"
+          maxLength={100}
           onChangeText={setCanHelpWith}
           value={canHelpWith}
         />
@@ -115,7 +123,8 @@ export default function RegistrationScreen() {
             </Pressable>
           </View>
           <InfoRow label="Curso" value={course || 'Sin completar'} />
-          <InfoRow label="Tema" value={topic || 'Sin completar'} />
+          <InfoRow label="Tema" value={topic || 'Sin indicar'} />
+          <InfoRow label="Tu participación" value={ROLE_LABELS[role]} />
           <InfoRow label="Tu disponibilidad" value={`${availabilityMinutes} minutos`} />
         </View>
 

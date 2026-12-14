@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -17,14 +17,16 @@ import { STUDENTS } from '@/data/mock-data';
 
 export default function InvitationScreen() {
   const { state, dispatch } = useDemo();
+  const isFocused = useIsFocused();
   const inviter = STUDENTS.a08;
   const canView = Boolean(state.registration) && state.invitation.status === 'received';
 
   useEffect(() => {
+    if (!isFocused) return;
     if (!state.registration) router.replace('/registro');
     else if (state.session.status === 'active') router.replace('/sesion');
     else if (state.invitation.status !== 'received') router.replace('/mapa');
-  }, [state.invitation.status, state.registration, state.session.status]);
+  }, [isFocused, state.invitation.status, state.registration, state.session.status]);
 
   if (!canView) return null;
 

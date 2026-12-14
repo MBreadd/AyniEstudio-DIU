@@ -40,15 +40,6 @@ export default function HomeScreen() {
           Conecta con alguien que esté repasando tu tema y coordina una sesión sin interrumpir el
           ambiente de la biblioteca.
         </BodyText>
-        <View style={styles.benefits}>
-          {['Alias privados', 'Coincidencias cercanas', 'Sesiones temporales'].map((benefit) => (
-            <View key={benefit} style={styles.benefit}>
-              <View style={styles.dot} />
-              <Text style={styles.benefitText}>{benefit}</Text>
-            </View>
-          ))}
-        </View>
-
         <View style={styles.oneTapBox}>
           <View style={styles.oneTapIcon}>
             <Text style={styles.oneTapIconText}>1</Text>
@@ -84,23 +75,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   titleBlock: { gap: Spacing.sm },
-  benefits: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  benefit: {
-    alignItems: 'center',
-    backgroundColor: Colors.sage,
-    borderRadius: Radius.pill,
-    flexDirection: 'row',
-    gap: 7,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
-  },
-  dot: { backgroundColor: Colors.primary, borderRadius: 4, height: 7, width: 7 },
-  benefitText: {
-    color: Colors.ink,
-    fontFamily: Fonts?.sans,
-    fontSize: 11,
-    fontWeight: '700',
-  },
   oneTapBox: {
     alignItems: 'center',
     backgroundColor: Colors.sage,

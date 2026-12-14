@@ -1,4 +1,7 @@
 import type { DemoState } from '@/domain/types';
+import { SIMPLEX_GROUP } from '@/data/mock-data';
+
+export type GuideVariant = 'searching' | 'no-results' | 'groups';
 
 export interface PresentationGuideContent {
   phase: 1 | 2 | 3 | 4;
@@ -12,7 +15,7 @@ export interface PresentationGuideContent {
 export function getPresentationGuide(
   pathname: string,
   state: DemoState,
-  variant?: 'searching',
+  variant?: GuideVariant,
 ): PresentationGuideContent {
   if (pathname === '/mapa' && variant === 'searching') {
     return {
@@ -20,8 +23,8 @@ export function getPresentationGuide(
       eyebrow: 'One Tap Request',
       title: 'Buscando coincidencias',
       description: 'La demo compara tema, disponibilidad y zona con los datos simulados.',
-      tasks: ['Espera un instante.', 'Observa cómo aparece el resultado A12.'],
-      tip: 'La búsqueda breve hace visible la acción sin añadir una pantalla nueva al entregable.',
+      tasks: ['Espera un instante.', 'Revisa los resultados.'],
+      tip: 'Puedes cambiar de curso, piso o disponibilidad desde el mapa.',
     };
   }
 
@@ -33,25 +36,36 @@ export function getPresentationGuide(
       description: 'El registro conserva la tarea original y prepara la búsqueda en un solo toque.',
       tasks: [
         'Revisa el curso y el tema.',
-        'Elige cuánto tiempo tienes disponible.',
+        'Selecciona tu rol y cuánto tiempo tienes disponible.',
         'Pulsa “Guardar e iniciar búsqueda”.',
       ],
-      tip: 'Prueba Bases de Datos + Normalización para mostrar el estado sin coincidencias.',
+      tip: 'Prueba Investigación Operativa con el tema Inventarios para mostrar el estado sin coincidencias.',
     };
   }
 
-  if (pathname.startsWith('/estudiante/')) {
-    const pending = state.request.status === 'pending';
+  if (pathname === '/preferencias') {
+    return {
+      phase: 1,
+      eyebrow: 'Preferencias',
+      title: 'Elige tu rol',
+      description: 'Puedes pedir ayuda u ofrecer apoyo según lo que necesites hoy.',
+      tasks: ['Selecciona cómo quieres participar.', 'Guarda para usar tu rol en próximas solicitudes.'],
+      tip: 'La vibración es una preferencia guardada. En la demo los avisos son visuales.',
+    };
+  }
+
+  if (pathname.startsWith('/estudiante/') || pathname.startsWith('/grupo/')) {
+    const pending = state.request.groupId === (pathname.startsWith('/estudiante/') ? SIMPLEX_GROUP.id : pathname.split('/').at(-1));
     return {
       phase: 2,
       eyebrow: pending ? 'Solicitud silenciosa' : 'Coincidencia encontrada',
       title: pending ? 'La solicitud está en espera' : 'Revisa antes de solicitar',
       description: pending
-        ? 'A12 recibió la solicitud mock. Todavía no se revela una mesa ni se crea una sesión.'
+        ? 'La solicitud está pendiente. La mesa aparece cuando se confirma la sesión.'
         : 'El alias, el tema y la zona permiten decidir sin exponer información personal.',
       tasks: pending
-        ? ['Comprueba el tiempo de vigencia.', 'Vuelve al mapa para continuar la demostración.']
-        : ['Revisa la compatibilidad.', 'Pulsa “Solicitar estudiar”.'],
+        ? ['Comprueba el tiempo de vigencia.', 'Vuelve al mapa o simula la aceptación.']
+        : ['Revisa el tema, el curso y la disponibilidad.', 'Envía la solicitud si hay cupos.'],
       tip: pending
         ? 'La demo evita solicitudes duplicadas y permite cancelar.'
         : 'La mesa exacta solo aparece después de aceptar una invitación.',
@@ -70,6 +84,17 @@ export function getPresentationGuide(
   }
 
   if (pathname === '/sesion') {
+    if (state.session.status !== 'active') {
+      const pending = state.request.status === 'pending';
+      return {
+        phase: pending ? 2 : 3,
+        eyebrow: 'Mi sesión',
+        title: pending ? 'Espera la confirmación' : 'Encuentra un encuentro',
+        description: pending ? 'Aquí puedes consultar tu solicitud y tu rol.' : 'Tus encuentros confirmados aparecerán aquí.',
+        tasks: pending ? ['Simula la aceptación o cancela la solicitud.'] : ['Explora la biblioteca.'],
+        tip: 'Puedes seguir explorando mientras esperas una respuesta.',
+      };
+    }
     return {
       phase: 3,
       eyebrow: 'Microgrupo activo',
@@ -80,7 +105,7 @@ export function getPresentationGuide(
         'Consulta en qué puede ayudar.',
         'Entra a los materiales del grupo.',
       ],
-      tip: 'El escenario mantiene 24 minutos para que la exposición sea repetible.',
+      tip: 'La mesa y el tiempo se muestran cuando el encuentro ya está confirmado.',
     };
   }
 
@@ -89,7 +114,7 @@ export function getPresentationGuide(
       phase: 4,
       eyebrow: 'Recurso compartido',
       title: 'Aporta al grupo',
-      description: 'El formulario ya contiene un recurso de ejemplo listo para demostrar.',
+      description: 'Comparte un enlace con los integrantes de esta sesión.',
       tasks: ['Revisa título, tema y enlace.', 'Pulsa “Compartir con el grupo”.'],
       tip: 'El recurso se guarda localmente y aparece de inmediato en la lista.',
     };
@@ -101,7 +126,9 @@ export function getPresentationGuide(
       eyebrow: 'Repositorio temporal',
       title: 'Comparte lo que ayuda',
       description: 'Los recursos pertenecen al microgrupo y siguen siendo datos simulados.',
-      tasks: ['Abre la guía del método simplex.', 'Añade la práctica de inventarios.'],
+      tasks: state.session.groupId === SIMPLEX_GROUP.id
+        ? ['Abre la guía del método simplex.', 'Añade un enlace para el grupo.']
+        : ['Consulta los recursos del grupo.', 'Añade un enlace sobre el tema de la sesión.'],
       tip: 'Regresa a la sesión cuando termines de revisar los materiales.',
     };
   }
@@ -122,13 +149,19 @@ export function getPresentationGuide(
     return {
       phase: 2,
       eyebrow: pending ? 'Solicitud enviada' : 'Búsqueda activa',
-      title: pending ? 'Continúa el escenario' : 'Explora la coincidencia',
+      title: pending ? 'Continúa el escenario' : variant ? 'Explora la biblioteca' : 'Explora la coincidencia',
       description: pending
         ? 'La petición a A12 sigue pendiente. La invitación de A08 permite probar la otra rama.'
-        : 'La búsqueda mock encuentra a A12 en la Zona B.',
+        : variant === 'no-results'
+          ? 'Los filtros actuales no tienen coincidencias.'
+          : variant === 'groups' ? 'Cada grupo muestra su tema, duración y cupos.' : 'La búsqueda mock encuentra a A12 en la Zona B.',
       tasks: pending
         ? ['Revisa la solicitud pendiente.', 'Simula la invitación recibida de A08.']
-        : ['Abre el resultado A12.', 'Revisa su perfil y envía la solicitud.'],
+        : variant === 'no-results'
+          ? ['Abre los filtros.', 'Cambia de curso, piso o disponibilidad.']
+          : variant === 'groups'
+            ? ['Elige un grupo con cupos.', 'Revisa la ficha y envía la solicitud con tu rol.']
+            : ['Abre el resultado A12.', 'Revisa su perfil y envía la solicitud.'],
       tip: 'Editar el registro vuelve a ejecutar las reglas de coincidencia.',
     };
   }

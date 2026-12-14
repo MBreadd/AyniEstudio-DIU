@@ -1,6 +1,22 @@
 export type RequestStatus = 'idle' | 'pending';
 export type InvitationStatus = 'idle' | 'received' | 'accepted' | 'rejected';
 export type SessionStatus = 'idle' | 'active' | 'finished';
+export type ParticipationRole = 'help' | 'support';
+
+export interface StudyPreferences {
+  role: ParticipationRole;
+  vibration: boolean;
+}
+
+export interface StudyGroup {
+  id: string;
+  floor: 1 | 2;
+  course: string;
+  topic: string;
+  table: number;
+  occupied: number;
+  minutes: number;
+}
 
 export interface StudyRegistration {
   course: string;
@@ -10,7 +26,7 @@ export interface StudyRegistration {
 }
 
 export interface StudentProfile {
-  id: 'a12' | 'a08' | 'me';
+  id: 'a12' | 'a08' | 'a19' | 'me';
   alias: string;
   course: string;
   topic: string;
@@ -22,7 +38,9 @@ export interface StudentProfile {
 
 export interface StudyRequest {
   status: RequestStatus;
-  toStudentId: StudentProfile['id'] | null;
+  groupId: string | null;
+  role: ParticipationRole | null;
+  availabilityMinutes: number | null;
   displayTimeRemaining: string | null;
 }
 
@@ -37,6 +55,8 @@ export interface StudySession {
   zone: string | null;
   table: string | null;
   remainingMinutes: number | null;
+  groupId: string | null;
+  role: ParticipationRole | null;
 }
 
 export interface StudyResource {
@@ -50,6 +70,7 @@ export interface StudyResource {
 }
 
 export interface DemoState {
+  preferences: StudyPreferences;
   registration: StudyRegistration | null;
   request: StudyRequest;
   invitation: StudyInvitation;

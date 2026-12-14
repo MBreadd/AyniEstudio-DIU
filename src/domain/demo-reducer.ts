@@ -1,17 +1,30 @@
-import { INITIAL_RESOURCES, SESSION_FIXTURE, STUDENTS } from '@/data/mock-data';
+import {
+  findStudyGroup,
+  GROUP_CAPACITY,
+  INITIAL_RESOURCES,
+  LIBRARY_GROUPS,
+  SCENARIO_REGISTRATION,
+  SESSION_FIXTURE,
+  SIMPLEX_GROUP,
+} from '@/data/mock-data';
 import type {
   DemoState,
   InvitationStatus,
+  ParticipationRole,
   SessionStatus,
   StudentProfile,
+  StudyGroup,
+  StudyPreferences,
   StudyRegistration,
   StudyResource,
 } from '@/domain/types';
 
 export type DemoAction =
   | { type: 'HYDRATE'; state: DemoState }
-  | { type: 'SAVE_REGISTRATION'; registration: StudyRegistration }
-  | { type: 'SEND_REQUEST'; studentId: StudentProfile['id'] }
+  | { type: 'SAVE_REGISTRATION'; registration: StudyRegistration; role?: ParticipationRole }
+  | { type: 'SAVE_PREFERENCES'; preferences: StudyPreferences }
+  | { type: 'SEND_REQUEST'; groupId: string }
+  | { type: 'SIMULATE_ACCEPTANCE' }
   | { type: 'CANCEL_REQUEST' }
   | { type: 'SIMULATE_INVITATION' }
   | { type: 'ACCEPT_INVITATION' }
@@ -22,10 +35,19 @@ export type DemoAction =
   | { type: 'CLEAR_NOTICE' }
   | { type: 'RESET_DEMO' };
 
+const EMPTY_REQUEST = {
+  status: 'idle',
+  groupId: null,
+  role: null,
+  availabilityMinutes: null,
+  displayTimeRemaining: null,
+} as const;
+
 export function createInitialDemoState(): DemoState {
   return {
+    preferences: { role: 'help', vibration: true },
     registration: null,
-    request: { status: 'idle', toStudentId: null, displayTimeRemaining: null },
+    request: EMPTY_REQUEST,
     invitation: { status: 'idle', fromStudentId: null },
     session: {
       status: 'idle',
@@ -33,6 +55,8 @@ export function createInitialDemoState(): DemoState {
       zone: null,
       table: null,
       remainingMinutes: null,
+      groupId: null,
+      role: null,
     },
     resources: INITIAL_RESOURCES.map((resource) => ({
       ...resource,
@@ -50,40 +74,75 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       return {
         ...state,
         registration: cleanRegistration(action.registration),
-        request: { status: 'idle', toStudentId: null, displayTimeRemaining: null },
-        invitation: { status: 'idle', fromStudentId: null },
-        session: createInitialDemoState().session,
+        preferences: { ...state.preferences, role: action.role ?? state.preferences.role },
         notice: null,
       };
-    case 'SEND_REQUEST':
-      if (state.request.status === 'pending') return state;
+    case 'SAVE_PREFERENCES':
+      return { ...state, preferences: action.preferences };
+    case 'SEND_REQUEST': {
+      const group = findStudyGroup(action.groupId);
+      if (!group || group.occupied >= GROUP_CAPACITY ||
+          state.request.status === 'pending' || state.session.status === 'active') {
+        return state;
+      }
       return {
         ...state,
+        registration: state.registration ?? { ...SCENARIO_REGISTRATION, course: group.course, topic: group.topic },
         request: {
           status: 'pending',
-          toStudentId: action.studentId,
+          groupId: group.id,
+          role: state.preferences.role,
+          availabilityMinutes: state.registration?.availabilityMinutes ?? SCENARIO_REGISTRATION.availabilityMinutes,
           displayTimeRemaining: '01:58',
         },
         notice: null,
       };
-    case 'CANCEL_REQUEST':
+    }
+    case 'SIMULATE_ACCEPTANCE': {
+      const group = findStudyGroup(state.request.groupId);
+      if (!group || state.request.status !== 'pending' || state.session.status === 'active') return state;
+
+      const peers: StudentProfile['id'][] = ['a12', 'a08', 'a19'];
       return {
         ...state,
-        request: { status: 'idle', toStudentId: null, displayTimeRemaining: null },
+        request: EMPTY_REQUEST,
+        invitation: { status: 'idle', fromStudentId: null },
+        session: {
+          status: 'active',
+          groupId: group.id,
+          role: state.request.role ?? state.preferences.role,
+          memberIds: [...peers.slice(0, group.occupied), 'me'],
+          zone: group.id === SIMPLEX_GROUP.id ? SESSION_FIXTURE.zone : `Piso ${group.floor}`,
+          table: `Mesa ${group.table}`,
+          remainingMinutes: Math.min(group.minutes, state.request.availabilityMinutes ?? group.minutes),
+        },
+        resources: group.id === SIMPLEX_GROUP.id ? INITIAL_RESOURCES : [],
+        notice: 'El grupo aceptó tu solicitud (simulación).',
+      };
+    }
+    case 'CANCEL_REQUEST':
+      if (state.request.status !== 'pending') return state;
+      return {
+        ...state,
+        request: EMPTY_REQUEST,
         notice: 'Solicitud cancelada. Puedes elegir otro compañero.',
       };
     case 'SIMULATE_INVITATION':
+      if (state.session.status === 'active') return state;
       return {
         ...state,
+        registration: state.registration ?? SCENARIO_REGISTRATION,
         invitation: { status: 'received', fromStudentId: 'a08' },
         notice: null,
       };
     case 'ACCEPT_INVITATION':
+      if (state.invitation.status !== 'received' || state.session.status === 'active') return state;
       return {
         ...state,
-        request: { status: 'idle', toStudentId: null, displayTimeRemaining: null },
+        request: EMPTY_REQUEST,
         invitation: { status: 'accepted', fromStudentId: 'a08' },
-        session: { status: 'active', ...SESSION_FIXTURE },
+        session: { status: 'active', ...SESSION_FIXTURE, groupId: SIMPLEX_GROUP.id, role: state.preferences.role },
+        resources: INITIAL_RESOURCES,
         notice: null,
       };
     case 'REJECT_INVITATION':
@@ -93,22 +152,24 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         notice: 'Invitación rechazada',
       };
     case 'ADD_RESOURCE':
-      if (state.resources.some((resource) => resource.id === action.resource.id)) return state;
+      if (state.session.status !== 'active' || state.resources.some((resource) => resource.id === action.resource.id)) return state;
       return {
         ...state,
         resources: [action.resource, ...state.resources],
         notice: 'Recurso compartido con el grupo',
       };
     case 'FINISH_SESSION':
+      if (state.session.status !== 'active') return state;
       return {
         ...state,
         session: { ...state.session, status: 'finished' },
+        resources: INITIAL_RESOURCES,
         notice: null,
       };
     case 'RETURN_TO_MAP':
       return {
         ...state,
-        request: { status: 'idle', toStudentId: null, displayTimeRemaining: null },
+        request: EMPTY_REQUEST,
         invitation: { status: 'idle', fromStudentId: null },
         session: createInitialDemoState().session,
         notice: null,
@@ -122,15 +183,17 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
   }
 }
 
-export function getMatchingStudents(registration: StudyRegistration | null): StudentProfile[] {
-  if (!registration) return [];
-  return Object.values(STUDENTS).filter(
-    (student) =>
-      !student.isCurrentUser &&
-      student.id === 'a12' &&
-      normalize(student.course) === normalize(registration.course) &&
-      normalize(student.topic) === normalize(registration.topic),
+export function getLibraryGroups(course: string, topic: string, floor: StudyGroup['floor'], openOnly: boolean) {
+  const groups = LIBRARY_GROUPS.filter((group) =>
+    group.floor === floor && normalize(group.course) === normalize(course) &&
+    (!openOnly || group.occupied < GROUP_CAPACITY),
   );
+  if (floor === SIMPLEX_GROUP.floor &&
+      normalize(course).includes(normalize(SIMPLEX_GROUP.course)) &&
+      (!topic.trim() || normalize(topic).includes('simplex'))) {
+    return [SIMPLEX_GROUP, ...groups];
+  }
+  return groups;
 }
 
 export function restoreDemoState(candidate: unknown): DemoState {
@@ -138,16 +201,26 @@ export function restoreDemoState(candidate: unknown): DemoState {
   if (!isRecord(candidate)) return fallback;
 
   const registration = readRegistration(candidate.registration);
-  const request = isRecord(candidate.request)
+  const preferences = isRecord(candidate.preferences)
+    ? { role: readRole(candidate.preferences.role), vibration: candidate.preferences.vibration !== false }
+    : fallback.preferences;
+  const savedRequest = isRecord(candidate.request) ? candidate.request : null;
+  const requestGroup = findStudyGroup(
+    typeof savedRequest?.groupId === 'string'
+      ? savedRequest.groupId
+      : savedRequest?.toStudentId === 'a12' ? SIMPLEX_GROUP.id : null,
+  );
+  const request = savedRequest?.status === 'pending' && registration && requestGroup
     ? {
-        status: candidate.request.status === 'pending' ? ('pending' as const) : ('idle' as const),
-        toStudentId: isStudentId(candidate.request.toStudentId) ? candidate.request.toStudentId : null,
-        displayTimeRemaining:
-          typeof candidate.request.displayTimeRemaining === 'string'
-            ? candidate.request.displayTimeRemaining
-            : null,
+        status: 'pending' as const,
+        groupId: requestGroup.id,
+        role: readRole(savedRequest.role ?? preferences.role),
+        availabilityMinutes: typeof savedRequest.availabilityMinutes === 'number'
+          ? savedRequest.availabilityMinutes
+          : registration.availabilityMinutes,
+        displayTimeRemaining: '01:58',
       }
-    : fallback.request;
+    : EMPTY_REQUEST;
   const invitationStatus = readInvitationStatus(
     isRecord(candidate.invitation) ? candidate.invitation.status : undefined,
   );
@@ -156,9 +229,14 @@ export function restoreDemoState(candidate: unknown): DemoState {
   );
   const resources = Array.isArray(candidate.resources)
     ? candidate.resources.filter(isStudyResource)
-    : fallback.resources;
+    : undefined;
+  const savedGroupId = isRecord(candidate.session) ? candidate.session.groupId : null;
+  const groupId = sessionStatus === 'idle'
+    ? null
+    : findStudyGroup(typeof savedGroupId === 'string' ? savedGroupId : null)?.id ?? SIMPLEX_GROUP.id;
 
   return {
+    preferences,
     registration,
     request,
     invitation: {
@@ -170,6 +248,10 @@ export function restoreDemoState(candidate: unknown): DemoState {
     },
     session: {
       status: sessionStatus,
+      groupId,
+      role: sessionStatus === 'idle'
+        ? null
+        : readRole(isRecord(candidate.session) ? candidate.session.role ?? preferences.role : preferences.role),
       memberIds:
         isRecord(candidate.session) && Array.isArray(candidate.session.memberIds)
           ? candidate.session.memberIds.filter(isStudentId)
@@ -187,7 +269,9 @@ export function restoreDemoState(candidate: unknown): DemoState {
           ? candidate.session.remainingMinutes
           : null,
     },
-    resources: resources.length > 0 ? resources : fallback.resources,
+    resources: sessionStatus === 'active'
+      ? resources ?? (groupId === SIMPLEX_GROUP.id ? fallback.resources : [])
+      : fallback.resources,
     notice: typeof candidate.notice === 'string' ? candidate.notice : null,
   };
 }
@@ -214,7 +298,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isStudentId(value: unknown): value is StudentProfile['id'] {
-  return value === 'a12' || value === 'a08' || value === 'me';
+  return value === 'a12' || value === 'a08' || value === 'a19' || value === 'me';
+}
+
+function readRole(value: unknown): ParticipationRole {
+  return value === 'support' ? 'support' : 'help';
 }
 
 function readRegistration(value: unknown): StudyRegistration | null {

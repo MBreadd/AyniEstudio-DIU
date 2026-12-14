@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -8,24 +8,21 @@ import { Colors, Fonts, Layout, Spacing } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
 
 export default function FinishedSessionScreen() {
-  const { state, dispatch, resetDemo } = useDemo();
+  const { state, dispatch } = useDemo();
+  const isFocused = useIsFocused();
   const canView = state.session.status === 'finished';
 
   useEffect(() => {
+    if (!isFocused) return;
     if (state.session.status === 'active') router.replace('/sesion');
     else if (state.session.status !== 'finished') router.replace(state.registration ? '/mapa' : '/');
-  }, [state.registration, state.session.status]);
+  }, [isFocused, state.registration, state.session.status]);
 
   if (!canView) return null;
 
   function returnToMap() {
     dispatch({ type: 'RETURN_TO_MAP' });
     router.replace('/mapa');
-  }
-
-  async function returnHome() {
-    await resetDemo();
-    router.replace('/');
   }
 
   return (
@@ -36,10 +33,10 @@ export default function FinishedSessionScreen() {
         </View>
         <Eyebrow>Biblioteca Central</Eyebrow>
         <ScreenTitle>Sesión finalizada</ScreenTitle>
-        <BodyText>Has salido del grupo de estudio de la mesa 6.</BodyText>
+        <BodyText>Has salido del grupo de estudio{state.session.table ? ` · ${state.session.table}` : ''}.</BodyText>
         <ActionRow>
           <AppButton label="Volver al mapa" onPress={returnToMap} />
-          <AppButton label="Inicio" onPress={() => void returnHome()} variant="secondary" />
+          <AppButton label="Inicio" onPress={() => router.replace('/')} variant="secondary" />
         </ActionRow>
       </Card>
     </AppShell>

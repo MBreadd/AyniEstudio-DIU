@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { AppShell } from '@/components/ayni/app-shell';
@@ -12,6 +12,7 @@ import {
 } from '@/components/ayni/ui';
 import { Layout } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
+import { getResourceUrl } from '@/domain/resource-url';
 
 interface FormErrors {
   title?: string;
@@ -21,28 +22,31 @@ interface FormErrors {
 
 export default function AddResourceScreen() {
   const { state, dispatch } = useDemo();
-  const [title, setTitle] = useState('Práctica de inventarios');
-  const [topic, setTopic] = useState('Inventarios');
-  const [url, setUrl] = useState('https://example.org/inventarios.pdf');
+  const isFocused = useIsFocused();
+  const [title, setTitle] = useState('');
+  const [topic, setTopic] = useState('');
+  const [url, setUrl] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const canView = state.session.status === 'active';
 
   useEffect(() => {
+    if (!isFocused) return;
     if (state.session.status !== 'active') {
       router.replace(state.registration ? '/mapa' : '/registro');
     }
-  }, [state.registration, state.session.status]);
+  }, [isFocused, state.registration, state.session.status]);
 
   if (!canView) return null;
 
   function submit() {
+    const resourceUrl = getResourceUrl(url);
     const nextErrors: FormErrors = {
       title: title.trim() ? undefined : 'Escribe un título.',
       topic: topic.trim() ? undefined : 'Indica el tema del recurso.',
-      url: /^https?:\/\/\S+$/i.test(url.trim()) ? undefined : 'Usa un enlace que comience con http:// o https://.',
+      url: resourceUrl ? undefined : 'Escribe un enlace válido que comience con http:// o https://.',
     };
     setErrors(nextErrors);
-    if (nextErrors.title || nextErrors.topic || nextErrors.url) return;
+    if (nextErrors.title || nextErrors.topic || !resourceUrl) return;
 
     dispatch({
       type: 'ADD_RESOURCE',
@@ -50,7 +54,7 @@ export default function AddResourceScreen() {
         id: `shared-${Date.now()}`,
         title: title.trim(),
         topic: topic.trim(),
-        url: url.trim(),
+        url: resourceUrl,
         sharedBy: 'me',
         kind: 'link',
       },
@@ -72,12 +76,14 @@ export default function AddResourceScreen() {
         <InputField
           error={errors.title}
           label="Título"
+          maxLength={100}
           onChangeText={setTitle}
           value={title}
         />
         <InputField
           error={errors.topic}
           label="Tema"
+          maxLength={100}
           onChangeText={setTopic}
           value={topic}
         />
@@ -88,6 +94,7 @@ export default function AddResourceScreen() {
           helper="Usa un enlace que tus compañeros puedan abrir."
           keyboardType="url"
           label="Enlace al material"
+          maxLength={1800}
           onChangeText={setUrl}
           value={url}
         />
