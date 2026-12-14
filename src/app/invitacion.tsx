@@ -40,7 +40,12 @@ export default function InvitationScreen() {
     <AppShell maxWidth={Layout.formMax} step={2}>
       <Card>
         <Eyebrow>S05 · Solicitud recibida</Eyebrow>
-        <ScreenTitle>{inviter.alias} quiere estudiar contigo</ScreenTitle>
+        <View style={styles.identity}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{inviter.alias}</Text>
+          </View>
+          <ScreenTitle>Quiere estudiar contigo</ScreenTitle>
+        </View>
         <View style={styles.invitationInfo}>
           <Text style={styles.course}>{inviter.course}</Text>
           <Text style={styles.topic}>
@@ -64,17 +69,27 @@ export default function InvitationScreen() {
 }
 
 const styles = StyleSheet.create({
+  identity: { alignItems: 'center', flexDirection: 'row', gap: Spacing.md },
+  avatar: {
+    alignItems: 'center',
+    backgroundColor: Colors.primary,
+    borderRadius: 26,
+    height: 52,
+    justifyContent: 'center',
+    width: 52,
+  },
+  avatarText: { color: Colors.white, fontFamily: Fonts?.sans, fontSize: 12, fontWeight: '900' },
   invitationInfo: {
-    backgroundColor: Colors.sage,
+    backgroundColor: '#F0F5ED',
     borderRadius: Radius.md,
     gap: Spacing.sm,
-    padding: Spacing.lg,
+    padding: Spacing.md,
   },
   course: {
     color: Colors.ink,
     fontFamily: Fonts?.sans,
-    fontSize: 19,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '900',
   },
   topic: { color: Colors.ink, fontFamily: Fonts?.sans, fontSize: 16, lineHeight: 24 },
   privacyInfo: {

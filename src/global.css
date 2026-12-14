@@ -12,7 +12,9 @@ body,
 
 body {
   margin: 0;
-  background: #f5f3ea;
+  background: #f7f6f1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 * {
@@ -28,4 +30,8 @@ textarea {
 *:focus-visible {
   outline: 3px solid rgba(19, 88, 76, 0.35);
   outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(19, 88, 76, 0.18);
 }

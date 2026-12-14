@@ -1,6 +1,7 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { usePresentationMode } from '@/context/presentation-context';
 
 export function BookMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -18,7 +19,8 @@ export function BookMark({ compact = false }: { compact?: boolean }) {
 
 export function BrandHeader() {
   const { width } = useWindowDimensions();
-  const compact = width < 480;
+  const isPresentation = usePresentationMode();
+  const compact = isPresentation || width < 480;
 
   return (
     <View style={styles.header}>
@@ -30,7 +32,7 @@ export function BrandHeader() {
       </View>
       <View style={styles.locationPill}>
         <Text numberOfLines={1} style={styles.locationText}>
-          {compact ? 'Central' : 'Biblioteca Central'}
+          {compact ? 'Biblioteca' : 'Biblioteca Central'}
         </Text>
       </View>
     </View>
@@ -55,16 +57,16 @@ const styles = StyleSheet.create({
   wordmark: {
     color: Colors.ink,
     fontFamily: Fonts?.serif,
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '700',
     flexShrink: 1,
   },
-  wordmarkCompact: { fontSize: 22 },
+  wordmarkCompact: { fontSize: 20 },
   locationPill: {
     backgroundColor: Colors.sage,
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
+    paddingVertical: 6,
     flexShrink: 1,
   },
   locationText: {

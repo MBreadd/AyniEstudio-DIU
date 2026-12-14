@@ -58,12 +58,19 @@ export default function StudentProfileScreen() {
       <AppButton label="← Mapa" onPress={() => router.replace('/mapa')} variant="ghost" />
       <Card>
         <Eyebrow>{pending ? 'S04b · Solicitud' : 'S04 · Perfil'}</Eyebrow>
-        <ScreenTitle>Estudiante {profile.alias}</ScreenTitle>
+        <View style={styles.identity}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{profile.alias}</Text>
+          </View>
+          <View style={styles.identityCopy}>
+            <ScreenTitle>{pending ? 'Solicitud enviada' : `${profile.alias} coincide contigo`}</ScreenTitle>
+            <Text style={styles.identityStatus}>Disponible ahora · {profile.availabilityMinutes} min</Text>
+          </View>
+        </View>
         <View style={styles.profilePanel}>
           <InfoRow label="Curso" value={profile.course} />
           <InfoRow label="Tema" value={profile.topic} />
           <InfoRow label="Ubicación" value={profile.zone} />
-          <InfoRow label="Disponible" value={`${profile.availabilityMinutes} min`} />
         </View>
 
         {pending ? (
@@ -98,11 +105,23 @@ export default function StudentProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  identity: { alignItems: 'center', flexDirection: 'row', gap: Spacing.md },
+  avatar: {
+    alignItems: 'center',
+    backgroundColor: Colors.primary,
+    borderRadius: 26,
+    height: 52,
+    justifyContent: 'center',
+    width: 52,
+  },
+  avatarText: { color: Colors.white, fontFamily: Fonts?.sans, fontSize: 13, fontWeight: '900' },
+  identityCopy: { flex: 1, gap: 3 },
+  identityStatus: { color: '#3E7A5C', fontFamily: Fonts?.sans, fontSize: 11, fontWeight: '800' },
   profilePanel: {
-    backgroundColor: Colors.sage,
+    backgroundColor: '#F0F5ED',
     borderRadius: Radius.md,
     gap: Spacing.md,
-    padding: Spacing.lg,
+    padding: Spacing.md,
   },
   pendingButton: {
     alignItems: 'center',

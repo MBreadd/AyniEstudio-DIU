@@ -3,9 +3,11 @@ import { Platform } from 'react-native';
 export const Colors = {
   primary: '#13584C',
   primaryPressed: '#0E473D',
+  primarySoft: '#D9E9E2',
   ink: '#193D37',
   inkMuted: '#5B706B',
   cream: '#F5F3EA',
+  canvas: '#F7F6F1',
   warmWhite: '#FFFEFA',
   sage: '#E2EDDD',
   sageStrong: '#C9DECB',
@@ -47,9 +49,9 @@ export const Spacing = {
 } as const;
 
 export const Radius = {
-  sm: 10,
-  md: 14,
-  lg: 20,
+  sm: 12,
+  md: 16,
+  lg: 24,
   pill: 999,
 } as const;
 
@@ -58,11 +60,13 @@ export const Layout = {
   contentMax: 1120,
   formMax: 680,
   desktopBreakpoint: 860,
+  presentationBreakpoint: 1024,
+  phoneWidth: 410,
 } as const;
 
 export const Shadows = Platform.select({
   web: {
-    boxShadow: '0 12px 36px rgba(25, 61, 55, 0.09)',
+    boxShadow: '0 10px 30px rgba(25, 61, 55, 0.08)',
   },
   default: {
     shadowColor: '#193D37',

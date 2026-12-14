@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 
 import { Colors, Fonts, Radius, Shadows, Spacing } from '@/constants/theme';
+import { usePresentationMode } from '@/context/presentation-context';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
@@ -156,6 +157,8 @@ export function AppModal({
   onClose: () => void;
   footer?: ReactNode;
 }>) {
+  const isPresentation = usePresentationMode();
+
   return (
     <Modal
       animationType="fade"
@@ -163,8 +166,10 @@ export function AppModal({
       statusBarTranslucent
       transparent
       visible={visible}>
-      <View accessibilityViewIsModal style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
+      <View
+        accessibilityViewIsModal
+        style={[styles.modalOverlay, isPresentation && styles.modalOverlayPresentation]}>
+        <View style={[styles.modalCard, isPresentation && styles.modalCardPresentation]}>
           <View style={styles.modalHeader}>
             <Text accessibilityRole="header" style={styles.modalTitle}>
               {title}
@@ -188,15 +193,15 @@ export function AppModal({
 const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    borderRadius: Radius.sm,
+    borderRadius: Radius.md,
     borderWidth: 1,
     justifyContent: 'center',
-    minHeight: 48,
+    minHeight: 46,
     paddingHorizontal: Spacing.lg,
     paddingVertical: 12,
   },
   button_primary: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  button_secondary: { backgroundColor: Colors.warmWhite, borderColor: Colors.border },
+  button_secondary: { backgroundColor: Colors.white, borderColor: Colors.border },
   button_danger: { backgroundColor: Colors.dangerSoft, borderColor: '#E0A8A3' },
   button_ghost: { backgroundColor: 'transparent', borderColor: 'transparent' },
   buttonPressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
@@ -204,8 +209,8 @@ const styles = StyleSheet.create({
   fullWidth: { alignSelf: 'stretch' },
   buttonLabel: {
     fontFamily: Fonts?.sans,
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
     textAlign: 'center',
   },
   buttonLabel_primary: { color: Colors.white },
@@ -214,36 +219,36 @@ const styles = StyleSheet.create({
   buttonLabel_ghost: { color: Colors.primary, textDecorationLine: 'underline' },
   card: {
     backgroundColor: Colors.warmWhite,
-    borderColor: Colors.border,
+    borderColor: 'rgba(184, 203, 196, 0.72)',
     borderRadius: Radius.lg,
     borderWidth: 1,
     gap: Spacing.lg,
     minWidth: 0,
-    padding: Spacing.xl,
+    padding: 20,
     width: '100%',
     ...(Shadows ?? {}),
   },
   eyebrow: {
-    color: Colors.inkMuted,
+    color: Colors.primary,
     fontFamily: Fonts?.sans,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.2,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   screenTitle: {
     color: Colors.ink,
-    fontFamily: Fonts?.serif,
-    fontSize: 34,
-    fontWeight: '700',
-    lineHeight: 41,
+    fontFamily: Fonts?.sans,
+    fontSize: 29,
+    fontWeight: '900',
+    lineHeight: 35,
     flexShrink: 1,
   },
   body: {
     color: Colors.ink,
     fontFamily: Fonts?.sans,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 22,
   },
   muted: { color: Colors.inkMuted },
   field: { gap: 7 },
@@ -256,12 +261,12 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: Colors.white,
     borderColor: Colors.border,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.md,
     borderWidth: 1,
     color: Colors.ink,
     fontFamily: Fonts?.sans,
     fontSize: 16,
-    minHeight: 50,
+    minHeight: 48,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -316,6 +321,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing.xl,
   },
+  modalOverlayPresentation: { backgroundColor: 'rgba(6, 27, 23, 0.72)' },
   modalCard: {
     backgroundColor: Colors.warmWhite,
     borderColor: Colors.border,
@@ -326,6 +332,7 @@ const styles = StyleSheet.create({
     width: '100%',
     ...(Shadows ?? {}),
   },
+  modalCardPresentation: { maxWidth: 360, padding: 20 },
   modalHeader: {
     alignItems: 'flex-start',
     flexDirection: 'row',
@@ -335,9 +342,9 @@ const styles = StyleSheet.create({
   modalTitle: {
     color: Colors.ink,
     flex: 1,
-    fontFamily: Fonts?.serif,
-    fontSize: 25,
-    fontWeight: '700',
+    fontFamily: Fonts?.sans,
+    fontSize: 22,
+    fontWeight: '900',
   },
   modalClose: { color: Colors.ink, fontSize: 28, lineHeight: 28 },
   modalBody: { gap: Spacing.lg, paddingVertical: Spacing.xl },

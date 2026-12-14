@@ -8,14 +8,17 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BookMark } from '@/components/ayni/brand';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { DemoProvider, useDemo } from '@/context/demo-context';
+import { PresentationModeProvider } from '@/context/presentation-context';
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <DemoProvider>
-        <AppNavigator />
-      </DemoProvider>
-    </SafeAreaProvider>
+    <PresentationModeProvider>
+      <SafeAreaProvider>
+        <DemoProvider>
+          <AppNavigator />
+        </DemoProvider>
+      </SafeAreaProvider>
+    </PresentationModeProvider>
   );
 }
 

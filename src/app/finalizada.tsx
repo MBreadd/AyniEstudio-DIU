@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AppShell } from '@/components/ayni/app-shell';
 import { ActionRow, AppButton, BodyText, Card, Eyebrow, ScreenTitle } from '@/components/ayni/ui';
-import { Layout } from '@/constants/theme';
+import { Colors, Fonts, Layout, Spacing } from '@/constants/theme';
 import { useDemo } from '@/context/demo-context';
 
 export default function FinishedSessionScreen() {
@@ -30,6 +31,9 @@ export default function FinishedSessionScreen() {
   return (
     <AppShell maxWidth={Layout.formMax} step={3}>
       <Card>
+        <View style={styles.successIcon}>
+          <Text style={styles.successMark}>✓</Text>
+        </View>
         <Eyebrow>Biblioteca Central</Eyebrow>
         <ScreenTitle>Sesión finalizada</ScreenTitle>
         <BodyText>Has salido del grupo de estudio de la mesa 6.</BodyText>
@@ -41,3 +45,16 @@ export default function FinishedSessionScreen() {
     </AppShell>
   );
 }
+
+const styles = StyleSheet.create({
+  successIcon: {
+    alignItems: 'center',
+    backgroundColor: Colors.sage,
+    borderRadius: 30,
+    height: 60,
+    justifyContent: 'center',
+    marginBottom: Spacing.xs,
+    width: 60,
+  },
+  successMark: { color: Colors.primary, fontFamily: Fonts?.sans, fontSize: 28, fontWeight: '900' },
+});

@@ -40,7 +40,7 @@ export default function RegistrationScreen() {
       type: 'SAVE_REGISTRATION',
       registration: { course, topic, availabilityMinutes, canHelpWith },
     });
-    router.replace('/mapa');
+    router.replace({ pathname: '/mapa', params: { start: '1' } });
   }
 
   return (
@@ -48,9 +48,9 @@ export default function RegistrationScreen() {
       <AppButton label="← Inicio" onPress={() => router.back()} variant="ghost" />
       <Card>
         <Eyebrow>S02 · Registro</Eyebrow>
-        <ScreenTitle>Mi estudio</ScreenTitle>
+        <ScreenTitle>¿Qué estás estudiando?</ScreenTitle>
         <BodyText muted>
-          El curso y el tema permiten mostrar únicamente compañeros con una necesidad compatible.
+          Usaremos estos datos para mostrar únicamente compañeros con una necesidad compatible.
         </BodyText>
 
         <InputField
@@ -119,7 +119,11 @@ export default function RegistrationScreen() {
           <InfoRow label="Tu disponibilidad" value={`${availabilityMinutes} minutos`} />
         </View>
 
-        <AppButton fullWidth label="Continuar al mapa →" onPress={submit} />
+        <View style={styles.searchAction}>
+          <Text style={styles.searchActionLabel}>ONE TAP REQUEST</Text>
+          <Text style={styles.searchActionText}>Guarda tus preferencias y comienza la búsqueda.</Text>
+        </View>
+        <AppButton fullWidth label="Guardar e iniciar búsqueda →" onPress={submit} />
       </Card>
     </AppShell>
   );
@@ -150,12 +154,12 @@ const styles = StyleSheet.create({
   optionText: { color: Colors.ink, fontFamily: Fonts?.sans, fontSize: 14, fontWeight: '700' },
   optionTextSelected: { color: Colors.white },
   summary: {
-    backgroundColor: Colors.sage,
+    backgroundColor: '#F0F5ED',
     borderColor: Colors.border,
     borderRadius: Radius.md,
     borderWidth: 1,
     gap: Spacing.md,
-    padding: Spacing.lg,
+    padding: Spacing.md,
   },
   summaryHeader: {
     alignItems: 'center',
@@ -177,4 +181,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textDecorationLine: 'underline',
   },
+  searchAction: { gap: 3 },
+  searchActionLabel: {
+    color: Colors.primary,
+    fontFamily: Fonts?.sans,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  searchActionText: { color: Colors.inkMuted, fontFamily: Fonts?.sans, fontSize: 12 },
 });
